@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pham Dan Truong — Unity Developer</title>
+<meta name="claude:search" content="A game-UI styled portfolio website for a Unity and C# 2D game developer. Visitors watch a pixel-art hero scene they can make jump, then browse projects as quests with gameplay screenshots and a trailer, achievements, an inventory of tools and contact links. Dark charcoal and red HUD look with corner brackets, loading screen and scroll animations, like a game menu or RPG character sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Game-HUD portfolio: charcoal ground, signal red accent, mint for "XP / success". Readable body text, display type only for titles. */
+:root{color-scheme:dark;--bg:#111114;--bg2:#17171c;--panel:#1c1c22;--line:#34343d;--ink:#ecebe8;--mute:#a7a6ae;--red:#ef4b4b;--red2:#b52a32;--mint:#5ee6a0;--gold:#f2c14e;--blue:#5aa9ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;line-height:1.08;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.px{font-family:"Pixelify Sans",monospace}
+.frame{position:relative;border:1px solid var(--line);background:var(--panel)}
+.frame::before,.frame::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--red);pointer-events:none}
+.frame::before{top:-2px;left:-2px;border-right:0;border-bottom:0}.frame::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:600 15px "Chakra Petch",sans-serif;text-decoration:none;border:1px solid var(--red);color:var(--ink);background:transparent;cursor:pointer;transition:background .2s,transform .2s}
+.btn:hover{background:rgba(239,75,75,.15);transform:translateY(-2px)}.btn.fill{background:var(--red);color:#160607}.btn.fill:hover{background:#ff6262}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+section{padding:88px 0}
+.sh{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:32px}.sh h2{font-size:clamp(30px,4vw,44px)}.sh p{color:var(--mute);margin:0}
+.tag{display:inline-block;font:500 13px "Pixelify Sans",monospace;padding:2px 8px;border:1px solid var(--line);color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+#boot{position:fixed;inset:0;z-index:50;background:#0b0b0d;display:grid;place-items:center;transition:opacity .5s,visibility .5s}
+#boot.done{opacity:0;visibility:hidden}
+#boot .in{width:min(420px,86vw);font-family:"Pixelify Sans",monospace}
+#boot .t{font-size:22px;color:var(--red);margin-bottom:6px}
+#boot .l{color:var(--mute);font-size:15px;min-height:72px}
+#boot .bar{height:14px;border:2px solid var(--line);padding:2px;margin-top:12px}
+#boot .bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--red) 0 10px,transparent 10px 12px);transition:width .25s}
+#boot button{margin-top:18px;background:none;border:0;color:var(--mute);font:14px Inter,sans-serif;cursor:pointer;text-decoration:underline;min-height:44px}
+</style>
+<div id="boot" role="status" aria-live="polite">
+  <div class="in">
+    <div class="t">PDT.EXE</div>
+    <div class="l" id="bootLog"></div>
+    <div class="bar"><i id="bootBar"></i></div>
+    <button id="skip">Skip intro</button>
+  </div>
+</div>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:rgba(17,17,20,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:20px;min-height:64px}
+.lv{display:flex;align-items:center;gap:10px;font-family:"Pixelify Sans",monospace;white-space:nowrap}
+.lv b{color:var(--mint);font-size:22px}
+.xp{width:110px;height:8px;background:#26262d;position:relative}.xp i{position:absolute;inset:0 auto 0 0;width:0;background:var(--mint);transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:10px 12px;font:600 14px "Chakra Petch",sans-serif;text-decoration:none;color:var(--mute);border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+nav a:hover,nav a.on{color:var(--ink);border-color:var(--red)}
+.clock{font:14px "Pixelify Sans",monospace;color:var(--mute);white-space:nowrap}
+@media(max-width:860px){.clock,.xp{display:none}header .wrap{gap:10px}}
+</style>
+<header>
+  <div class="wrap">
+    <div class="lv" title="Third-year student"><span>LV</span><b>3</b><span class="xp" aria-hidden="true"><i id="xp"></i></span></div>
+    <nav id="nav">
+      <a href="#player">Player</a><a href="#quests">Quests</a><a href="#achievements">Achievements</a><a href="#inventory">Skills</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="clock">HCM time <span id="clock">--:--</span></div>
+  </div>
+</header>
+
+<style>
+#player{padding:40px 0 72px}
+.hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:stretch}
+.card{padding:24px;display:flex;flex-direction:column;gap:18px}
+.ava{display:flex;gap:16px;align-items:center}
+.ava canvas{width:88px;height:88px;image-rendering:pixelated;background:#24161a;border:1px solid var(--line)}
+.ava h1{font-size:clamp(26px,3vw,32px)}
+.ava .cls{color:var(--red);font:600 16px "Chakra Petch",sans-serif;margin-top:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:0}
+.stats dt{font-size:13px;color:var(--mute)}.stats dd{margin:0;font-weight:600}
+.status{display:inline-flex;align-items:center;gap:8px;color:var(--mint);font-weight:600}
+.status::before{content:"";width:9px;height:9px;background:var(--mint);box-shadow:0 0 0 0 var(--mint);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(94,230,160,0)}100%{box-shadow:0 0 0 0 rgba(94,230,160,0)}}
+.stage{display:flex;flex-direction:column}
+.stage canvas{width:100%;aspect-ratio:16/8;display:block;image-rendering:pixelated;background:#1a0e14}
+.hud{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;font:16px "Pixelify Sans",monospace;pointer-events:none;text-shadow:0 2px 0 #000}
+.hud b{color:var(--gold)}
+.intro{padding:22px 24px;border-top:1px solid var(--line)}
+.intro h2{font-size:clamp(24px,3vw,34px);min-height:1.1em}
+.intro h2 .cur{display:inline-block;width:.5em;height:.9em;background:var(--red);vertical-align:-2px;margin-left:4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.intro p{color:var(--mute);max-width:68ch;margin:12px 0 18px}
+.intro .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+</style>
+<section id="player">
+  <div class="wrap hero">
+    <aside class="frame card rv">
+      <div class="ava">
+        <canvas id="ava" width="16" height="16" aria-label="Pixel avatar"></canvas>
+        <div><h1>Pham Dan Truong</h1><div class="cls">Unity Developer</div></div>
+      </div>
+      <dl class="stats">
+        <div><dt>Class</dt><dd>Game Developer & Designer</dd></div>
+        <div><dt>Main weapon</dt><dd>Unity / C#</dd></div>
+        <div><dt>Guild</dt><dd>UIT GamApp Studio</dd></div>
+        <div><dt>Base</dt><dd>Ho Chi Minh City</dd></div>
+        <div><dt>Education</dt><dd>Software Engineering, UIT</dd></div>
+        <div><dt>GPA</dt><dd>3.6 / 4.0</dd></div>
+      </dl>
+      <div class="status">Open to work</div>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn fill" href="#quests">View projects</a>
+        <a class="btn" href="https://github.com/thichcodedao2006">GitHub</a>
+      </div>
+    </aside>
+    <div class="frame stage rv">
+      <div style="position:relative">
+        <canvas id="game" width="256" height="128" aria-label="Pixel art scene: a hero runs across a night field and jumps over slimes"></canvas>
+        <div class="hud"><span>STAGE 1-1</span><span>COINS <b id="coins">0</b></span></div>
+      </div>
+      <div class="intro">
+        <h2><span id="type"></span><span class="cur" aria-hidden="true"></span></h2>
+        <p>I build 2D games with Unity and C#: gameplay mechanics, systems, UI/UX flows and interactions. Third-year Software Engineering student at the University of Information Technology, VNU-HCM.</p>
+        <div class="row"><span class="hint">Press <b>Space</b> or tap the scene to jump.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.quests{display:grid;gap:28px}
+.q{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);transition:transform .3s,box-shadow .3s}
+.q:hover{transform:translateY(-4px);box-shadow:0 18px 40px -20px rgba(239,75,75,.45)}
+.q .shot{position:relative;background:#140d10;border-right:1px solid var(--line);overflow:hidden}
+.q .shot canvas{width:100%;height:100%;min-height:240px;display:block;image-rendering:pixelated;object-fit:cover}
+.ov{position:absolute;font-size:15px;color:#fff}.ov b{font:600 13px "Pixelify Sans",monospace;color:var(--red);display:block}.ov.corner{top:12px;right:14px;font:600 15px "Pixelify Sans",monospace;text-shadow:0 2px 0 #000}.ov.corner b{color:#fff;font-size:15px}.ov.dlg{left:12px;right:12px;bottom:48px;background:rgba(10,10,16,.88);border:2px solid var(--red);padding:8px 12px}.ov.gold{border-color:var(--gold)}.ov.gold b{color:var(--gold)}
+.q .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}.q:hover .shot img{transform:scale(1.04)}.q .shot img.ytp{transform:none}
+.q .shot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border:2px solid #fff;background:rgba(239,75,75,.9);cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .2s;animation:pulse 2s infinite}
+.play:hover{transform:scale(1.08);background:var(--red)}.play span{width:0;height:0;border-left:24px solid #fff;border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,75,75,.6)}70%{box-shadow:0 0 0 18px rgba(239,75,75,0)}100%{box-shadow:0 0 0 0 rgba(239,75,75,0)}}
+.q .shot{min-height:260px}
+.q .shot .tag{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.6);border-color:#444}
+.q .body{padding:26px;display:flex;flex-direction:column;gap:14px}
+.q .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rar{font:700 12px "Pixelify Sans",monospace;padding:3px 8px;color:#111}
+.r-leg{background:var(--gold)}.r-epic{background:#c084fc}.r-rare{background:var(--blue)}
+.st{font:500 13px Inter,sans-serif;color:var(--mint)}.st.demo{color:var(--gold)}
+.q h3{font-size:clamp(24px,2.6vw,30px)}
+.q .sum{color:var(--mute);margin:0}
+.q ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.q li{padding-left:20px;position:relative}.q li::before{content:"";position:absolute;left:2px;top:.6em;width:8px;height:8px;background:var(--red)}
+.q .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+@media(max-width:860px){.q{grid-template-columns:minmax(0,1fr)}.q .shot{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+<section id="quests" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sh rv"><h2>Quest log</h2><p>Three games, from game jam to published.</p></div>
+    <div class="quests" id="questList"></div>
+    
+  </div>
+</section>
+
+<style>
+.ach{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px;align-items:start}
+.ring{padding:24px;text-align:center}
+.ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}.ring .bg{stroke:#2a2a31}.ring .fg{stroke:var(--red);stroke-linecap:square;stroke-dasharray:377;stroke-dashoffset:377;transition:stroke-dashoffset 1.6s ease}
+.ring .n{font:700 34px "Chakra Petch",sans-serif;margin-top:-104px;margin-bottom:62px}
+.ring p{color:var(--mute);font-size:14px;margin:0}
+.alist{display:grid;gap:12px}
+.a{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 18px;opacity:0;transform:translateX(30px);transition:opacity .5s,transform .5s,border-color .3s}
+.a.in{opacity:1;transform:none}.a:hover{border-color:var(--red)}
+.a .ic{width:56px;height:56px;display:grid;place-items:center;border:1px solid var(--line);background:#121216}
+.a .ic canvas{width:40px;height:40px;image-rendering:pixelated}
+.a h3{font-size:19px}.a p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.a time{font:14px "Pixelify Sans",monospace;color:var(--mute);white-space:nowrap}
+@media(max-width:860px){.ach{grid-template-columns:minmax(0,1fr)}.a{grid-template-columns:48px minmax(0,1fr)}.a time{grid-column:2}.a .ic{width:48px;height:48px}}
+#toast{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;gap:12px;align-items:center;padding:12px 16px;background:#1d1d23;border:1px solid var(--gold);transform:translateY(140%);transition:transform .5s cubic-bezier(.2,.9,.3,1.3);max-width:calc(100vw - 40px)}
+#toast.show{transform:none}#toast b{color:var(--gold);font:600 13px "Pixelify Sans",monospace;display:block}
+</style>
+<section id="achievements">
+  <div class="wrap">
+    <div class="sh rv"><h2>Achievements</h2><p>Awards, certifications and milestones.</p></div>
+    <div class="ach">
+      <div class="frame ring rv">
+        <svg viewBox="0 0 140 140" aria-hidden="true"><circle class="bg" cx="70" cy="70" r="60"/><circle class="fg" id="ringFg" cx="70" cy="70" r="60"/></svg>
+        <div class="n" id="ringN">0/5</div>
+        <p>Unlocked</p>
+      </div>
+      <div class="alist" id="achList"></div>
+    </div>
+  </div>
+</section>
+<div id="toast" role="status" aria-live="polite"><canvas id="toastIc" width="10" height="10" style="width:32px;height:32px;image-rendering:pixelated"></canvas><div><b>ACHIEVEMENT UNLOCKED</b><span id="toastT"></span></div></div>
+
+<style>
+.inv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.box{padding:24px}
+.box h3{font-size:20px;margin-bottom:16px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.slot{border:1px solid var(--line);background:#141418;padding:14px 10px;text-align:center;font-weight:600;font-size:15px;transition:border-color .2s,transform .2s,background .2s;cursor:default}
+.slot:hover{border-color:var(--red);transform:translateY(-3px);background:#1f1519}
+.slot small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.perks{display:flex;flex-wrap:wrap;gap:8px}
+.perk{padding:8px 12px;border:1px solid var(--line);font-size:15px}
+.perk.main{border-color:var(--red);color:#ffd9d9}
+.guild{display:grid;gap:16px}
+.guild div{border-left:3px solid var(--red);padding-left:14px}
+.guild b{display:block;font-family:"Chakra Petch",sans-serif;font-size:18px}
+.guild span{color:var(--mute);font-size:15px}
+@media(max-width:860px){.inv{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="inventory" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sh rv"><h2>Inventory</h2><p>Tools, abilities and guild history.</p></div>
+    <div class="inv">
+      <div class="frame box rv"><h3>Equipped tools</h3><div class="slots" id="slots"></div></div>
+      <div class="frame box rv">
+        <h3>Abilities</h3>
+        <div class="perks" id="perks"></div>
+        <h3 style="margin-top:26px">Guild & training</h3>
+        <div class="guild">
+          <div><b>UIT GamApp Studio — Game Developer</b><span>Jan 2026 – present · Developing 2D games, gameplay and mechanics with Unity and C#.</span></div>
+          <div><b>University of Information Technology, VNU-HCM</b><span>Sep 2024 – present · Bachelor of Software Engineering · GPA 3.6/4.0</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#contact{padding:100px 0}
+.end{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center;padding:40px}
+.end h2{font-size:clamp(32px,4.4vw,52px)}
+.end h2 em{font-style:normal;color:var(--red)}
+.end p{color:var(--mute);max-width:52ch}
+.links{display:grid;gap:10px}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border:1px solid var(--line);text-decoration:none;background:#141418;transition:border-color .2s,padding .2s}
+.links a:hover{border-color:var(--red);padding-left:24px}
+.links span{color:var(--mute);font-size:14px;overflow-wrap:anywhere;text-align:right}
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:860px){.end{grid-template-columns:minmax(0,1fr);padding:26px}}
+</style>
+<section id="contact">
+  <div class="wrap">
+    <div class="frame end rv">
+      <div>
+        <h2>Ready for the next quest.</h2>
+        <p>Looking for a Unity developer role where I can build gameplay systems and ship games with a team. Send me a message and I'll reply within a day.</p>
+      </div>
+      <div class="links">
+        <a href="mailto:truongpd.a2.2124@gmail.com"><b>Email</b><span>truongpd.a2.2124@gmail.com</span></a>
+        <a href="https://github.com/thichcodedao2006"><b>GitHub</b><span>github.com/thichcodedao2006</span></a>
+        <a href="https://thichcodedao.itch.io"><b>itch.io</b><span>thichcodedao.itch.io</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+<footer>© 2026 Pham Dan Truong · Built with HTML, CSS and a little canvas.</footer>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- data ---------- */
+const QUESTS = [
+  {id:'wf', name:'World Fantasy', rar:['Epic','r-epic'], st:'Published · Dec 2025', demo:false, genre:'2D roguelike',
+   sum:'A wave-survival roguelike inspired by Vampire Survivors, built for mobile.',
+   pts:['Built the pet and enemy systems, and the skill selection system between waves.','Optimized performance on mobile devices and added game feel for the player.','Balanced enemy damage and wave sizes, and designed the final boss.'],
+   tags:['Unity','C#','Mobile'], gh:'https://github.com/thichcodedao2006/Fantasy_World_Final_Project', play:'https://thichcodedao.itch.io/world-fantasy', playLabel:'Play on itch.io', img:'img/world-fantasy.jpg', alt:'World Fantasy gameplay: the hero fights a swarm of tree and stone monsters at stage 3'},
+  {id:'ge', name:'Genesis', rar:['Legendary','r-leg'], st:'Published · May 2026', demo:false, genre:'2D top-down RPG · puzzle',
+   sum:'A commemorative RPG made for the 20th anniversary of UIT. Won second prize in the UIT DevOp Challenge.',
+   pts:['Built logic questions from university subjects, designed the question flow and balanced difficulty.','Built interaction systems and NPC dialogs.','Drew game assets to match the theme.'],
+   tags:['Unity','C#','Aseprite'], gh:'https://github.com/thichcodedao2006/Genesis', play:'https://thichcodedao.itch.io/genesis', playLabel:'Play on itch.io', img:'img/genesis.jpg', alt:'Genesis gameplay: the player talks to a professor NPC in a library, with Vietnamese dialog'},
+  {id:'co', name:'Coddleity', rar:['Rare','r-rare'], st:'Demo · Aug 2026', demo:true, genre:'2D top-down RPG · puzzle',
+   sum:'A game jam project with a story-driven opening and puzzle mechanics.',
+   pts:['Wrote the core storyline and designed the introductory narrative sequences.','Built the dialog system, puzzle mechanics and onboarding instructions for new players.','Designed the UI layouts.'],
+   tags:['Unity','C#','Game jam'], gh:'https://github.com/BuiBachNguyen/GamJam2026', play:'https://indiegamesvn.com/games/1saswnt0nailoburtmgy8pcxk2iv091ft-0c1e57', playLabel:'Play the demo', yt:'_ZwzG_8LcHY'}
+];
+const ACH = [
+  {t:'Second prize — UIT DevOp Challenge', d:'Apps and games competition for the 20th anniversary of UIT, with Genesis.', time:'May 2026', c:'#f2c14e', ic:'trophy'},
+  {t:'UIT GamApp Studio Training Program', d:'Certification of completion.', time:'Jan 2026', c:'#c084fc', ic:'scroll'},
+  {t:'Two games published', d:'World Fantasy and Genesis, playable on itch.io.', time:'2025 – 2026', c:'#5ee6a0', ic:'controller'},
+  {t:'IELTS 7.5', d:'English at C1 level.', time:'Oct 2024', c:'#5aa9ff', ic:'book'},
+  {t:'GPA 3.6 / 4.0', d:'Software Engineering, UIT.', time:'Ongoing', c:'#ef4b4b', ic:'star'}
+];
+const TOOLS = [['Unity','Main engine'],['C#','Gameplay code'],['Godot','Engine'],['GDScript','Scripting'],['Git','Version control'],['GitHub','Collaboration'],['Aseprite','Pixel art'],['Notion','Docs & planning'],['Google Sheets','Balancing'],['Google Docs','Design docs']];
+const PERKS = [['Gameplay analysis',1],['System design',1],['Mechanics implementation',1],['Documentation',1],['Teamwork'],['Presentation'],['Problem solving'],['Creativity'],['Adaptability'],['Reading documentation'],['English C1']];
+
+/* ---------- pixel sprite helper ---------- */
+function spr(ctx,rows,pal,x,y,s=1,flip=false){
+  rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(!c)continue;ctx.fillStyle=c;const xx=flip?x+(r.length-1-i)*s:x+i*s;ctx.fillRect(xx,y+j*s,s,s)}});
+}
+const HERO_PAL={k:'#1a0f14',h:'#3a2230',s:'#f1c6a3',r:'#ef4b4b',d:'#9e2a33',b:'#2b2b38',w:'#ffffff',g:'#f2c14e'};
+const HERO=[[
+'....hhhh....','...hhhhhh...','...hsssss...','...hskskk...','...sssss....','..rrrrrrr...','.srrrgrrrs..','.s.rrrrr.s..','...bbbbb....','...bb.bb....','..kk...kk...'],[
+'....hhhh....','...hhhhhh...','...hsssss...','...hskskk...','...sssss....','..rrrrrrr...','.srrrgrrrs..','.s.rrrrr.s..','...bbbbb....','....bbb.....','....kkk.....']];
+const SLIME=[['....gggg....','..gggggggg..','.ggwkggwkgg.','gggggggggggg','gggggggggggg','.gggggggggg.'],
+             ['............','...gggggg...','.ggwkggwkgg.','gggggggggggg','gggggggggggg','gggggggggggg']];
+const COIN=['.yy.','yyoy','yyoy','.yy.'];
+
+/* ---------- avatar ---------- */
+const av=document.getElementById('ava').getContext('2d');
+spr(av,['....hhhhhh......','...hhhhhhhh.....','..hhhhhhhhhh....','..hhsssssshh....','..hssssssssh....','..hsksssskss....','..sssssssss.....','...sssrrsss.....','....ssssss......','..rrrrrrrrrr....','.rrrrrgrrrrrr...','.rrrrrrrrrrrr...','.rrrrrrrrrrrr...','.rrrrrrrrrrrr...','................','................'],HERO_PAL,0,0,1);
+
+/* ---------- hero scene ---------- */
+const cv=document.getElementById('game'),g=cv.getContext('2d'),W=256,H=128,GY=100;
+const stars=Array.from({length:40},()=>[Math.random()*W,Math.random()*60,Math.random()]);
+const hills=(n,amp,base)=>Array.from({length:n},(_,i)=>base-Math.abs(Math.sin(i*0.7+amp))*amp-((i*37)%9));
+const far=hills(64,18,80),near=hills(64,12,92);
+let t=0,scroll=0,vy=0,py=GY-22,onGround=true,coins=0,ents=[],nextSpawn=60,flash=0;
+const coinEl=document.getElementById('coins');
+function jump(){if(onGround){vy=-3.6;onGround=false}}
+function spawn(){const k=Math.random()<.6?'slime':'coin';ents.push({k,x:W+10,y:k==='coin'?GY-34-Math.random()*16:GY-6,f:0,scored:false})}
+function drawScene(){
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#120a14');sky.addColorStop(1,'#3a1220');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  stars.forEach(s=>{g.fillStyle=(Math.sin(t*.05+s[2]*9)>.3)?'#ffd9d9':'#6a3a48';g.fillRect(s[0]|0,s[1]|0,1,1)});
+  g.fillStyle='#ffe3c7';g.beginPath();g.arc(208,26,11,0,7);g.fill();g.fillStyle='#e8bfa0';g.fillRect(203,22,3,3);g.fillRect(211,29,2,2);
+  const band=(arr,col,sp)=>{g.fillStyle=col;const o=(scroll*sp)%8;for(let i=0;i<arr.length;i++){const x=i*8-o;g.fillRect(x|0,arr[(i+Math.floor(scroll*sp/8))%arr.length]|0,8,H)}};
+  band(far,'#2a1220',.2);band(near,'#3d1626',.5);
+  g.fillStyle='#4a1b2a';g.fillRect(0,GY,W,H-GY);
+  const o=(scroll)%16;for(let x=-o;x<W;x+=16){g.fillStyle='#ef4b4b';g.fillRect(x|0,GY,14,2);g.fillStyle='#2a0f18';g.fillRect((x+4)|0,GY+8,3,2);g.fillRect((x+11)|0,GY+18,2,2)}
+  ents.forEach(e=>{if(e.k==='slime')spr(g,SLIME[(t>>3)%2],{g:'#5ee6a0',w:'#fff',k:'#0d2a1c'},e.x|0,e.y|0,1);else{const w=Math.abs(Math.sin(t*.1+e.x))*4|0;g.fillStyle='#f2c14e';g.fillRect((e.x+2-w/2)|0,e.y|0,Math.max(1,w),4);g.fillStyle='#ffe9a8';g.fillRect((e.x+2)|0,(e.y+1)|0,1,1)}});
+  spr(g,HERO[onGround?(t>>3)%2:0],flash>0&&(t%4<2)?{...HERO_PAL,r:'#ffffff',d:'#fff'}:HERO_PAL,40,py|0,2);
+}
+function step(){
+  t++;scroll+=1.2;
+  vy+=.18;py+=vy;if(py>=GY-22){py=GY-22;vy=0;onGround=true}
+  if(--nextSpawn<=0){spawn();nextSpawn=55+Math.random()*60}
+  ents.forEach(e=>{e.x-=1.2;
+    const hx=42,hy=py,hw=18,hh=22;
+    if(e.k==='coin'&&!e.scored&&e.x<hx+hw&&e.x+4>hx&&e.y<hy+hh&&e.y+4>hy){e.scored=true;e.dead=true;coins++;coinEl.textContent=coins}
+    if(e.k==='slime'&&!e.scored){
+      if(e.x<hx+hw-4&&e.x+12>hx+4&&py+22>GY-4){e.scored=true;flash=30}
+      else if(e.x+12<hx){e.scored=true;coins++;coinEl.textContent=coins}
+    }
+    if(e.k==='slime'&&onGround&&e.x>62&&e.x<70)jumpAuto();
+  });
+  ents=ents.filter(e=>!e.dead&&e.x>-20);
+  if(flash>0)flash--;
+}
+let manual=0;function jumpAuto(){if(manual<=0)jump()}
+cv.addEventListener('pointerdown',()=>{manual=300;jump()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&document.activeElement===document.body){const r=cv.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){e.preventDefault();manual=300;jump()}}});
+let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(cv);
+function loop(){if(visible){step();if(manual>0)manual--;drawScene()}requestAnimationFrame(loop)}
+drawScene();if(!RM)requestAnimationFrame(loop);
+
+/* ---------- quest thumbnails ---------- */
+function thumb(c,id){
+  const x=c.getContext('2d'),w=c.width,h=c.height;
+  if(id==='wf'){
+    x.fillStyle='#1d2416';x.fillRect(0,0,w,h);
+    for(let i=0;i<w;i+=8)for(let j=0;j<h;j+=8){if((i*7+j*13)%5===0){x.fillStyle='#26301c';x.fillRect(i,j,8,8)}}
+    const ring=[];for(let a=0;a<22;a++){const r=24+(a%3)*9,an=a*0.62;ring.push([w/2+Math.cos(an)*r*1.5,h/2+Math.sin(an)*r])}
+    return(tt)=>{x.fillStyle='#1d2416';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8)for(let j=0;j<h;j+=8){if((i*7+j*13)%5===0){x.fillStyle='#26301c';x.fillRect(i,j,8,8)}}
+      x.strokeStyle='rgba(242,193,78,.5)';x.beginPath();x.arc(w/2,h/2,14+Math.sin(tt*.08)*3,0,7);x.stroke();
+      ring.forEach((p,i)=>{const k=Math.sin(tt*.03+i)*3;spr(x,['.pppp.','pwkpwk','pppppp','p.pp.p'],{p:'#a24bd6',w:'#fff',k:'#000'},(p[0]+k)|0,(p[1]-k)|0,1)});
+      spr(x,HERO[(tt>>3)%2],HERO_PAL,w/2-6,h/2-6,1);
+      spr(x,['.oo.','oooo','.oo.'],{o:'#ffb84a'},(w/2+10+Math.cos(tt*.1)*16)|0,(h/2+Math.sin(tt*.1)*12)|0,1);
+      x.fillStyle='#000a';x.fillRect(4,4,60,6);x.fillStyle='#5ee6a0';x.fillRect(5,5,40,4)};
+  }
+  if(id==='ge'){
+    return(tt)=>{
+      for(let i=0;i<w;i+=8)for(let j=0;j<h;j+=8){x.fillStyle=((i/8+j/8)%2)?'#2a3550':'#24304a';x.fillRect(i,j,8,8)}
+      x.fillStyle='#6b4a3a';x.fillRect(0,16,w,8);x.fillRect(w/2-4,16,8,h);
+      for(const [bx,by] of [[14,32],[w-44,30],[16,h-26]]){x.fillStyle='#8c2a33';x.fillRect(bx,by-6,30,6);x.fillStyle='#d9cdb8';x.fillRect(bx+2,by,26,14);x.fillStyle='#3a2230';x.fillRect(bx+12,by+6,6,8)}
+      spr(x,HERO[0],HERO_PAL,w/2-6,h/2+((tt>>4)%2),1);
+      spr(x,['..bbbb..','.bssssb.','.bsksks.','..ssss..','.gggggg.','.gggggg.','..g..g..'],{b:'#2b2b38',s:'#f1c6a3',k:'#111',g:'#5aa9ff'},w/2+20,h/2-4,1);
+      const by=h/2-18+Math.sin(tt*.12)*2;x.fillStyle='#fff';x.fillRect(w/2+22,by,8,9);x.fillStyle='#ef4b4b';x.font='bold 8px monospace';x.fillText('?',w/2+24,by+8);};
+  }
+  return(tt)=>{
+    x.fillStyle='#1b1420';x.fillRect(0,0,w,h);
+    const gx=w/2-36,gy=10;for(let i=0;i<6;i++)for(let j=0;j<5;j++){x.fillStyle=(i+j)%2?'#2b2033':'#33263d';x.fillRect(gx+i*12,gy+j*12,12,12)}
+    const bx=gx+((tt>>5)%5)*12;x.fillStyle='#c98a4a';x.fillRect(bx+1,gy+25,10,10);x.fillStyle='#8a5a2a';x.fillRect(bx+3,gy+27,6,6);
+    x.fillStyle=((tt>>4)%2)?'#5ee6a0':'#2c7a52';x.fillRect(gx+61,gy+25,10,10);
+    spr(x,HERO[0],HERO_PAL,gx-14,gy+24,1);};
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('questList').innerHTML=QUESTS.map(q=>`
+  <article class="frame q rv">
+    <div class="shot">${q.img?`<img src="${q.img}" alt="${esc(q.alt)}" loading="lazy">`:`<canvas data-q="${q.id}" width="160" height="96"></canvas><img class="ytp" src="https://i.ytimg.com/vi/${q.yt}/hqdefault.jpg" alt="" onerror="this.remove()"><a class="play" href="https://www.youtube.com/watch?v=${q.yt}" data-yt="${q.yt}" aria-label="Play the ${esc(q.name)} trailer"><span></span></a>`}<span class="tag">${esc(q.genre)}</span></div>
+    <div class="body">
+      <div class="meta"><span class="rar ${q.rar[1]}">${esc(q.rar[0])}</span><span class="st ${q.demo?'demo':''}">${esc(q.st)}</span></div>
+      <h3>${esc(q.name)}</h3>
+      <p class="sum">${esc(q.sum)}</p>
+      <ul>${q.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+      <div class="meta">${q.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="acts"><a class="btn fill" href="${q.play}">${esc(q.playLabel)}</a>${q.yt?`<a class="btn" href="https://www.youtube.com/watch?v=${q.yt}">Trailer on YouTube</a>`:''}<a class="btn" href="${q.gh}">Source on GitHub</a></div>
+    </div>
+  </article>`).join('');
+const thumbs=[...document.querySelectorAll('canvas[data-q]')].map(c=>({c,draw:thumb(c,c.dataset.q),on:false}));
+const tio=new IntersectionObserver(es=>es.forEach(e=>{const o=thumbs.find(x=>x.c===e.target);if(o)o.on=e.isIntersecting}));
+thumbs.forEach(o=>{o.draw(0);tio.observe(o.c)});
+const canEmbed=/^https?:$/.test(location.protocol)&&window.top===window;
+document.querySelectorAll('.play').forEach(b=>b.addEventListener('click',ev=>{if(!canEmbed)return;ev.preventDefault();const f=document.createElement('iframe');f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0&playsinline=1';f.title='Game trailer';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.parentElement.querySelector('.ytp')?.remove();b.replaceWith(f)}));
+let tt=0;function tloop(){tt++;thumbs.forEach(o=>{if(o.on)o.draw(tt)});requestAnimationFrame(tloop)}
+if(!RM)requestAnimationFrame(tloop);
+
+/* ---------- achievements ---------- */
+const ICONS={
+ trophy:['.yyyyyyyy.','yyyyyyyyyy','y.yyyyyy.y','.yyyyyyyy.','..yyyyyy..','...yyyy...','....yy....','....yy....','..yyyyyy..','..yyyyyy..'],
+ scroll:['.pppppppp.','pwwwwwwwwp','.wkkkkkkw.','.wwwwwwww.','.wkkkkkw..','.wwwwwwww.','.wkkkkkkw.','.wwwwwwww.','pwwwwwwwwp','.pppppppp.'],
+ controller:['..........','.gggggggg.','gggggggggg','gwgggggkgg','wwwggggkgk','gwggggggkg','gggggggggg','ggg....ggg','gg......gg','..........'],
+ book:['..........','.bbbbbbbb.','.bwwwwwwb.','.bwkkkkwb.','.bwwwwwwb.','.bwkkkwwb.','.bwwwwwwb.','.bbbbbbbb.','.bbbbbbbb.','..........'],
+ star:['....rr....','....rr....','...rrrr...','rrrrrrrrrr','.rrrrrrrr.','..rrrrrr..','..rrrrrr..','.rrr..rrr.','.rr....rr.','..........']};
+const pal=c=>({y:c,p:c,g:c,b:c,r:c,w:'#f4f1ea',k:'#2a2a2a'});
+document.getElementById('achList').innerHTML=ACH.map((a,i)=>`
+  <div class="frame a" style="transition-delay:${i*0.12}s"><div class="ic"><canvas data-a="${i}" width="10" height="10"></canvas></div>
+  <div><h3>${esc(a.t)}</h3><p>${esc(a.d)}</p></div><time>${esc(a.time)}</time></div>`).join('');
+document.querySelectorAll('canvas[data-a]').forEach(c=>{const a=ACH[c.dataset.a];spr(c.getContext('2d'),ICONS[a.ic],pal(a.c),0,0,1)});
+const toast=document.getElementById('toast');
+let achDone=false;
+new IntersectionObserver((es,o)=>{if(!es[0].isIntersecting||achDone)return;achDone=true;o.disconnect();
+  document.querySelectorAll('.a').forEach(el=>el.classList.add('in'));
+  document.getElementById('ringFg').style.strokeDashoffset=0;
+  let n=0;const ri=setInterval(()=>{n++;document.getElementById('ringN').textContent=n+'/5';if(n>=5)clearInterval(ri)},RM?0:300);
+  const tc=document.getElementById('toastIc').getContext('2d');spr(tc,ICONS.trophy,pal('#f2c14e'),0,0,1);
+  document.getElementById('toastT').textContent=ACH[0].t;
+  setTimeout(()=>toast.classList.add('show'),600);setTimeout(()=>toast.classList.remove('show'),4600);
+},{threshold:.3}).observe(document.getElementById('achList'));
+
+/* ---------- inventory ---------- */
+document.getElementById('slots').innerHTML=TOOLS.map(([n,s])=>`<div class="slot">${esc(n)}<small>${esc(s)}</small></div>`).join('');
+document.getElementById('perks').innerHTML=PERKS.map(([n,m])=>`<span class="perk ${m?'main':''}">${esc(n)}</span>`).join('');
+
+/* ---------- reveal, nav, clock ---------- */
+const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>rio.observe(el));
+const links=[...document.querySelectorAll('#nav a')];
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>sio.observe(s));
+const clk=document.getElementById('clock');
+const tick=()=>{clk.textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date())};tick();setInterval(tick,30000);
+
+/* ---------- typewriter ---------- */
+const phrases=['I make 2D games with Unity.','Gameplay. Systems. Game feel.','Ready for the next level.'];
+const ty=document.getElementById('type');
+function typeLoop(pi=0,ci=0,del=false){
+  const p=phrases[pi];ty.textContent=p.slice(0,ci);
+  if(!del&&ci<p.length)return setTimeout(()=>typeLoop(pi,ci+1),55);
+  if(!del)return setTimeout(()=>typeLoop(pi,ci,true),1800);
+  if(ci>0)return setTimeout(()=>typeLoop(pi,ci-1,true),25);
+  typeLoop((pi+1)%phrases.length,0,false);
+}
+
+/* ---------- boot ---------- */
+const boot=document.getElementById('boot'),log=document.getElementById('bootLog'),bar=document.getElementById('bootBar');
+const lines=['> loading player data...','> equipping Unity / C#...','> spawning slimes...','> ready.'];
+function start(){boot.classList.add('done');document.getElementById('xp').style.width='75%';if(RM)ty.textContent=phrases[0];else typeLoop()}
+let seen=false;try{seen=sessionStorage.getItem('pdt-boot')==='1';sessionStorage.setItem('pdt-boot','1')}catch(e){}
+document.getElementById('skip').addEventListener('click',start);
+if(RM||seen){start()}else{
+  let i=0;const bi=setInterval(()=>{if(i<lines.length){log.innerHTML+=esc(lines[i])+'<br>';bar.style.width=((i+1)/lines.length*100)+'%';i++}else{clearInterval(bi);setTimeout(start,350)}},380);
+}
+}
+</script>
+</body>
+</html>
