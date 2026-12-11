@@ -79,7 +79,7 @@ nav a:hover,nav a.on{color:var(--ink);border-color:var(--red)}
 .hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:stretch}
 .card{padding:24px;display:flex;flex-direction:column;gap:18px}
 .ava{display:flex;gap:16px;align-items:center}
-.ava canvas{width:88px;height:88px;image-rendering:pixelated;background:#24161a;border:1px solid var(--line)}
+.ava img{width:96px;height:96px;flex:none;object-fit:cover;border:2px solid var(--red);box-shadow:4px 4px 0 var(--red2);transition:transform .3s,box-shadow .3s}.ava img:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--red2)}
 .ava h1{font-size:clamp(26px,3vw,32px)}
 .ava .cls{color:var(--red);font:600 16px "Chakra Petch",sans-serif;margin-top:4px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:0}
@@ -104,7 +104,7 @@ nav a:hover,nav a.on{color:var(--ink);border-color:var(--red)}
   <div class="wrap hero">
     <aside class="frame card rv">
       <div class="ava">
-        <canvas id="ava" width="16" height="16" aria-label="Pixel avatar"></canvas>
+        <img id="ava" src="img/avatar.jpg" alt="Portrait of Pham Dan Truong" width="96" height="96">
         <div><h1>Pham Dan Truong</h1><div class="cls">Unity Developer</div></div>
       </div>
       <dl class="stats">
@@ -308,10 +308,6 @@ const HERO=[[
 const SLIME=[['....gggg....','..gggggggg..','.ggwkggwkgg.','gggggggggggg','gggggggggggg','.gggggggggg.'],
              ['............','...gggggg...','.ggwkggwkgg.','gggggggggggg','gggggggggggg','gggggggggggg']];
 const COIN=['.yy.','yyoy','yyoy','.yy.'];
-
-/* ---------- avatar ---------- */
-const av=document.getElementById('ava').getContext('2d');
-spr(av,['....hhhhhh......','...hhhhhhhh.....','..hhhhhhhhhh....','..hhsssssshh....','..hssssssssh....','..hsksssskss....','..sssssssss.....','...sssrrsss.....','....ssssss......','..rrrrrrrrrr....','.rrrrrgrrrrrr...','.rrrrrrrrrrrr...','.rrrrrrrrrrrr...','.rrrrrrrrrrrr...','................','................'],HERO_PAL,0,0,1);
 
 /* ---------- hero scene ---------- */
 const cv=document.getElementById('game'),g=cv.getContext('2d'),W=256,H=128,GY=100;
